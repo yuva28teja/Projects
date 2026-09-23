@@ -2,7 +2,6 @@
 
 A fully client-side OCR tool that turns photographed or scanned pages into a clean, exportable document. No backend, no database, no server costs — everything runs in the browser.
 
-**Live demo:** https://claude.ai/artifact/KmVZAJcgHqYu8TfYXJgev9
 
 ---
 
