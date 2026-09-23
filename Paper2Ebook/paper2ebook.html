@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paper2Ebook — Scan to Document</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Literata:ital,opsz,wght@0,18..144,400;0,18..144,600;1,18..144,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0F1120; --paper:rgba(255,255,255,.05); --ink:#F3F1FF; --ink-soft:#A9A6C9;
+  --accent1:#8B5CF6; --accent2:#22D3EE; --accent3:#FF6B81;
+  --border:rgba(255,255,255,.10); --shadow:0 8px 30px rgba(0,0,0,.35);
+  --gap-x:36px;
+  font-family:'Fredoka',system-ui,sans-serif;
+}
+:root[data-theme="light"]{
+  --bg:#F6F4FF; --paper:#FFFFFF; --ink:#1D1836; --ink-soft:#6C6690;
+  --border:#E4DEFA; --shadow:0 4px 18px rgba(90,60,200,.08);
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(70px+env(safe-area-inset-bottom,0px));position:relative;overflow-x:hidden;}
+body::before,body::after{content:"";position:fixed;border-radius:50%;filter:blur(70px);z-index:0;pointer-events:none;opacity:.35;}
+body::before{width:460px;height:460px;background:linear-gradient(135deg,var(--accent1),var(--accent2));top:-160px;left:-140px;}
+body::after{width:420px;height:420px;background:linear-gradient(135deg,var(--accent2),var(--accent3));bottom:-140px;right:-120px;}
+header,.wrap{position:relative;z-index:1;}
+header{background:color-mix(in srgb, var(--paper) 88%, transparent);backdrop-filter:blur(6px);}
+.panel{background:color-mix(in srgb, var(--paper) 92%, transparent);backdrop-filter:blur(4px);}
+.bar{background:color-mix(in srgb, var(--paper) 94%, transparent);backdrop-filter:blur(6px);z-index:2;}
+header{padding:24px 20px 14px;text-align:center;border-bottom:1px solid var(--border);background:var(--paper);}
+header h1{margin:0 0 4px;font-size:1.6rem;font-weight:700;background:linear-gradient(135deg,var(--accent1),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;}
+header p{margin:0;color:var(--ink-soft);font-family:'Literata',serif;font-size:.95rem;}
+.wrap{max-width:1040px;margin:0 auto;padding:20px var(--gap-x) 8px;}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:18px;}
+.stat{background:var(--paper);border:1px solid var(--border);border-radius:10px;padding:10px 12px;text-align:center;}
+.stat b{display:block;font-size:1.25rem;}
+.stat span{font-size:.72rem;color:var(--ink-soft);}
+.grid{display:grid;grid-template-columns:300px 1fr;gap:18px;}
+@media (max-width:780px){.grid{grid-template-columns:1fr;}}
+.panel{background:var(--paper);border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:var(--shadow);}
+.panel h2{margin:0 0 10px;font-size:1.02rem;}
+video,canvas.show{width:100%;border-radius:10px;background:#000;aspect-ratio:3/4;object-fit:cover;display:block;}
+canvas#canvas{display:none;}
+.drop{border:1.5px dashed var(--border);border-radius:10px;padding:20px 10px;text-align:center;color:var(--ink-soft);font-family:'Literata',serif;font-size:.85rem;margin-top:10px;cursor:pointer;}
+.drop.drag{border-color:var(--accent1);color:var(--accent1);}
+select,.btn{font-family:inherit;font-size:.9rem;border-radius:9px;width:100%;margin-top:8px;}
+select{padding:9px;border:1px solid var(--border);background:var(--paper);color:var(--ink);}
+.btn{font-weight:600;border:none;padding:11px 14px;cursor:pointer;}
+.btn:disabled{opacity:.5;cursor:not-allowed;}
+.btn-amber{background:linear-gradient(135deg,var(--accent1),var(--accent2));color:#fff;border:none;} .btn-amber:hover{filter:brightness(1.08);}
+.btn-teal{background:var(--accent2);color:#0F1120;font-weight:700;}
+.btn-ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--border);}
+input[type=file]{display:none;}
+.hint{font-size:.75rem;color:var(--ink-soft);margin-top:8px;line-height:1.4;font-family:'Literata',serif;}
+.search{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;}
+.search input{flex:1;min-width:90px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--ink);font-size:.85rem;}
+.search button{padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--paper);color:var(--ink-soft);cursor:pointer;font-size:.8rem;}
+.empty{text-align:center;padding:50px 20px;color:var(--ink-soft);font-family:'Literata',serif;border:1.5px dashed var(--border);border-radius:12px;}
+.page-card{display:grid;grid-template-columns:84px 1fr auto;gap:14px;align-items:start;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;}
+.page-card img{width:84px;height:112px;object-fit:cover;border-radius:7px;border:1px solid var(--border);}
+.page-label{font-size:.76rem;color:var(--ink-soft);margin-bottom:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.tag{font-size:.66rem;padding:2px 7px;border-radius:20px;color:#fff;}
+.tag.busy{background:var(--accent1);color:#fff;} .tag.done{background:var(--accent2);color:#0F1120;font-weight:700;} .tag.err{background:var(--accent3);}
+.content{min-height:90px;font-family:'Literata',serif;font-size:.94rem;line-height:var(--line-h,1.55);border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--paper);outline:none;white-space:pre-wrap;}
+.content mark.warn{background:rgba(139,92,246,.28);border-radius:2px;}
+.content mark.low{background:rgba(255,107,129,.3);border-radius:2px;}
+.wc{font-size:.7rem;color:var(--ink-soft);margin-top:4px;}
+.page-actions{display:flex;flex-direction:column;gap:6px;}
+.icon-btn{width:30px;height:30px;border-radius:7px;border:1px solid var(--border);background:var(--paper);color:var(--ink-soft);cursor:pointer;}
+.icon-btn.danger:hover{color:var(--accent3);border-color:var(--accent3);}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--border);padding:10px 16px calc(10px+env(safe-area-inset-bottom,0px));display:flex;justify-content:center;gap:8px;flex-wrap:wrap;}
+.bar .btn{width:auto;margin-top:0;padding:10px 16px;font-size:.85rem;}
+.status{font-size:.75rem;color:var(--ink-soft);text-align:center;margin-top:4px;min-height:14px;}
+.kw-panel{margin-top:18px;}
+.kw-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+.kw-tab{font-size:.78rem;padding:6px 12px;border-radius:20px;border:1px solid var(--border);background:var(--paper);color:var(--ink-soft);cursor:pointer;}
+.kw-tab.active{background:linear-gradient(135deg,var(--accent1),var(--accent2));color:#fff;border-color:transparent;}
+.kw-chips{display:flex;flex-wrap:wrap;gap:7px;min-height:34px;}
+.chip{font-size:.8rem;padding:5px 11px;border-radius:16px;background:var(--bg);border:1px solid var(--border);color:var(--ink);}
+.blur-warn{font-size:.72rem;color:var(--accent3);margin-top:4px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>📖 Paper2Ebook</h1>
+  <p>Scan pages → review OCR confidence → export a clean document</p>
+</header>
+<div class="wrap">
+  <div class="stats" id="stats"></div>
+  <div class="grid">
+    <div class="panel">
+      <h2>Add pages</h2>
+      <select id="lang">
+        <option value="eng">English</option>
+        <option value="hin">Hindi</option>
+        <option value="tel">Telugu</option>
+      </select>
+      <select id="marginOpt">
+        <option value="24">Margins: Normal</option>
+        <option value="36" selected>Margins: 1.5×</option>
+        <option value="56">Margins: Wide</option>
+      </select>
+      <select id="lineOpt">
+        <option value="1.0">Line spacing: Single</option>
+        <option value="1.15">Line spacing: 1.15</option>
+        <option value="1.5" selected>Line spacing: 1.5</option>
+        <option value="2.0">Line spacing: Double</option>
+      </select>
+      <video id="video" autoplay playsinline muted style="display:none"></video>
+      <canvas id="canvas"></canvas>
+      <button class="btn btn-amber" id="startCam">Start camera</button>
+      <button class="btn btn-teal" id="snap" style="display:none;">Capture page</button>
+      <div class="drop" id="drop">Drag & drop images here, or click to upload<br><small>JPG · PNG · WEBP</small></div>
+      <input type="file" id="fileInput" accept="image/*" multiple>
+      <div class="search">
+        <input id="findBox" placeholder="Find">
+        <input id="replaceBox" placeholder="Replace with">
+        <button id="replaceAll">Replace all</button>
+      </div>
+      <p class="hint">Low-confidence words are underlined amber (needs a look) or coral (likely wrong). Click into any page's text to edit directly.</p>
+    </div>
+    <div class="panel">
+      <h2>Pages</h2>
+      <div id="pageList"><div class="empty" id="emptyState">No pages yet — capture or upload the first one.</div></div>
+    </div>
+  </div>
+
+  <div class="panel kw-panel">
+    <h2>Keywords <button class="btn btn-ghost" id="extractKw" style="width:auto;display:inline-block;padding:6px 12px;font-size:.8rem;margin-left:10px;">Extract from all pages</button></h2>
+    <div class="kw-tabs">
+      <button class="kw-tab active" data-algo="tfidf">Core Topics</button>
+      <button class="kw-tab" data-algo="rake">Key Phrases</button>
+      <button class="kw-tab" data-algo="textrank">Connected Ideas</button>
+      <button class="kw-tab" data-algo="yake">Quick Highlights</button>
+    </div>
+    <div class="kw-chips" id="kwChips"><span style="color:var(--ink-soft);font-size:.82rem;font-family:'Literata',serif;">Add pages, then click "Extract" to see top keywords.</span></div>
+    <p class="hint" style="margin-top:10px;">Four different keyword views, each surfacing your text's important words and phrases in a different way — switch tabs to compare.</p>
+  </div>
+</div>
+<div class="bar">
+  <button class="btn btn-ghost" id="dlTxt" disabled>.txt</button>
+  <button class="btn btn-ghost" id="dlMd" disabled>.md</button>
+  <button class="btn btn-ghost" id="dlDoc" disabled>Word (.doc)</button>
+  <button class="btn btn-amber" id="dlPdf" disabled>PDF</button>
+</div>
+<div class="status" id="statusEl"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+let pages = [];
+let stream = null;
+const $ = id => document.getElementById(id);
+const video=$('video'), canvas=$('canvas'), pageList=$('pageList'), emptyState=$('emptyState'), statusEl=$('statusEl');
+
+// restore autosaved text (images aren't persisted — too large for localStorage)
+try{
+  const saved = JSON.parse(localStorage.getItem('p2e_pages')||'null');
+  if(saved && saved.length){ statusEl.textContent = saved.length + ' saved page(s) of text found from last session (images not restored).'; }
+}catch(e){}
+
+function autosave(){
+  try{ localStorage.setItem('p2e_pages', JSON.stringify(pages.map(p=>({text:p.text})))); }catch(e){}
+}
+
+$('startCam').addEventListener('click', async ()=>{
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    video.srcObject = stream; video.style.display='block';
+    $('startCam').style.display='none'; $('snap').style.display='block';
+  }catch(e){ statusEl.textContent = "Couldn't access camera — use upload instead."; }
+});
+$('snap').addEventListener('click', ()=>{
+  canvas.width=video.videoWidth; canvas.height=video.videoHeight;
+  canvas.getContext('2d').drawImage(video,0,0);
+  addPage(canvas.toDataURL('image/jpeg',0.92));
+});
+
+const drop=$('drop'), fileInput=$('fileInput');
+drop.addEventListener('click', ()=>fileInput.click());
+['dragover','dragleave','drop'].forEach(ev=>drop.addEventListener(ev, e=>{
+  e.preventDefault();
+  drop.classList.toggle('drag', ev==='dragover');
+  if(ev==='drop') handleFiles(e.dataTransfer.files);
+}));
+fileInput.addEventListener('change', e=>{ handleFiles(e.target.files); fileInput.value=''; });
+function handleFiles(files){
+  [...files].forEach(file=>{
+    const r=new FileReader();
+    r.onload = ev=>addPage(ev.target.result);
+    r.readAsDataURL(file);
+  });
+}
+
+function addPage(dataUrl){
+  const page={id:Date.now()+Math.random(), dataUrl, text:'', status:'pending'};
+  pages.push(page); render(); runOCR(page);
+}
+
+// Upscale + grayscale + contrast-stretch before OCR — genuinely helps marginal/blurry
+// photos, but cannot recover detail that truly isn't in the image (no OCR can).
+function preprocess(dataUrl){
+  return new Promise(resolve=>{
+    const img=new Image();
+    img.onload=()=>{
+      const scale = img.width<1400 ? 1400/img.width : 1;
+      const w=Math.round(img.width*scale), h=Math.round(img.height*scale);
+      const c=document.createElement('canvas'); c.width=w; c.height=h;
+      const ctx=c.getContext('2d');
+      ctx.imageSmoothingQuality='high';
+      ctx.drawImage(img,0,0,w,h);
+      const imgData=ctx.getImageData(0,0,w,h), d=imgData.data;
+      let min=255,max=0;
+      for(let i=0;i<d.length;i+=4){ const g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]; d[i]=d[i+1]=d[i+2]=g; if(g<min)min=g; if(g>max)max=g; }
+      const range=(max-min)||1;
+      for(let i=0;i<d.length;i+=4){ const v=Math.min(255,Math.max(0,((d[i]-min)/range)*255)); d[i]=d[i+1]=d[i+2]=v; }
+      ctx.putImageData(imgData,0,0);
+      resolve(c.toDataURL('image/png'));
+    };
+    img.src=dataUrl;
+  });
+}
+
+async function runOCR(page){
+  page.status='busy'; render();
+  try{
+    const cleaned = await preprocess(page.dataUrl);
+    const {data} = await Tesseract.recognize(cleaned, $('lang').value);
+    page.text = (data.text||'').trim();
+    page.words = data.words || [];
+    const avgConf = page.words.length ? page.words.reduce((s,w)=>s+(w.confidence||0),0)/page.words.length : 100;
+    page.blurry = avgConf < 55;
+    page.status='done';
+  }catch(e){ page.text=''; page.status='error'; }
+  render(); autosave();
+}
+
+function movePage(id,dir){ const i=pages.findIndex(p=>p.id===id), j=i+dir; if(j<0||j>=pages.length) return; [pages[i],pages[j]]=[pages[j],pages[i]]; render(); }
+function removePage(id){ pages=pages.filter(p=>p.id!==id); render(); autosave(); }
+
+function groupWordsIntoLines(words){
+  if(!words || !words.length) return null;
+  const sorted=[...words].sort((a,b)=>a.bbox.y0-b.bbox.y0);
+  const lines=[]; let current=[], lastY=null;
+  sorted.forEach(w=>{
+    const yMid=(w.bbox.y0+w.bbox.y1)/2, h=w.bbox.y1-w.bbox.y0;
+    if(lastY===null || Math.abs(yMid-lastY) > h*0.6){ if(current.length) lines.push(current); current=[w]; }
+    else current.push(w);
+    lastY=yMid;
+  });
+  if(current.length) lines.push(current);
+  lines.forEach(line=>line.sort((a,b)=>a.bbox.x0-b.bbox.x0));
+  return lines;
+}
+
+// Renders text preserving each original line of the page (a "clone" of the page's
+// own line breaks) rather than reflowing everything into one paragraph.
+function wordsHtml(page){
+  const lines = groupWordsIntoLines(page.words);
+  if(lines){
+    return lines.map(line => line.map(w=>{
+      const c=w.confidence ?? 100, cls=c<60?'low':(c<85?'warn':'');
+      const t=w.text.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+      return cls ? `<mark class="${cls}" title="confidence ${Math.round(c)}%">${t}</mark>` : t;
+    }).join(' ')).join('<br>');
+  }
+  return (page.text||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\n/g,'<br>');
+}
+
+function countStats(text){
+  const words=(text.trim().match(/\S+/g)||[]).length;
+  const chars=text.length;
+  return {words,chars};
+}
+
+function render(){
+  emptyState.style.display = pages.length? 'none':'block';
+  pageList.querySelectorAll('.page-card').forEach(e=>e.remove());
+  let totalWords=0, totalChars=0, lowConf=0, processed=0;
+
+  pages.forEach((p,idx)=>{
+    const {words,chars}=countStats(p.text||'');
+    totalWords+=words; totalChars+=chars;
+    if(p.status==='done') processed++;
+    if(p.words) lowConf += p.words.filter(w=>(w.confidence??100)<70).length;
+
+    const card=document.createElement('div'); card.className='page-card';
+    const tag = p.status==='busy'?'<span class="tag busy">reading…</span>'
+      : p.status==='error'?'<span class="tag err">retry needed</span>'
+      : '<span class="tag done">extracted</span>';
+    card.innerHTML = `
+      <img src="${p.dataUrl}" alt="Page ${idx+1}">
+      <div>
+        <div class="page-label">Page ${idx+1} ${tag}</div>
+        <div class="content" contenteditable="true" data-id="${p.id}">${wordsHtml(p)}</div>
+        <div class="wc" data-wc="${p.id}">${words} words · ${chars} characters</div>
+        ${p.blurry ? '<div class="blur-warn">This page looks blurry — accuracy may be low. Consider retaking it.</div>' : ''}
+      </div>
+      <div class="page-actions">
+        <button class="icon-btn" data-act="up" data-id="${p.id}">↑</button>
+        <button class="icon-btn" data-act="down" data-id="${p.id}">↓</button>
+        <button class="icon-btn danger" data-act="del" data-id="${p.id}">✕</button>
+      </div>`;
+    pageList.appendChild(card);
+  });
+
+  pageList.querySelectorAll('.content').forEach(el=>{
+    el.addEventListener('input', e=>{
+      const p=pages.find(p=>p.id==e.target.dataset.id);
+      if(p){ p.text=e.target.innerText; const {words,chars}=countStats(p.text); document.querySelector(`[data-wc="${p.id}"]`).textContent=`${words} words · ${chars} characters`; }
+      autosave();
+    });
+  });
+  pageList.querySelectorAll('[data-act]').forEach(btn=>{
+    btn.addEventListener('click', e=>{
+      const id=e.target.dataset.id*1, act=e.target.dataset.act;
+      if(act==='up') movePage(id,-1); if(act==='down') movePage(id,1); if(act==='del') removePage(id);
+    });
+  });
+
+  $('stats').innerHTML = `
+    <div class="stat"><b>${pages.length}</b><span>pages</span></div>
+    <div class="stat"><b>${processed}/${pages.length}</b><span>processed</span></div>
+    <div class="stat"><b>${totalWords}</b><span>total words</span></div>
+    <div class="stat"><b>${totalChars}</b><span>total characters</span></div>
+    <div class="stat"><b>${lowConf}</b><span>low-confidence words</span></div>`;
+
+  const ready = pages.length>0 && pages.every(p=>p.status!=='busy');
+  ['dlTxt','dlMd','dlDoc','dlPdf'].forEach(id=>$(id).disabled=!ready);
+}
+
+$('replaceAll').addEventListener('click', ()=>{
+  const find=$('findBox').value, repl=$('replaceBox').value;
+  if(!find) return;
+  let count=0;
+  pages.forEach(p=>{
+    const matches=(p.text.match(new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'))||[]).length;
+    count+=matches;
+    p.text = p.text.split(find).join(repl);
+    p.words = null; // plain re-render, highlighting cleared for edited pages
+  });
+  render(); autosave();
+  statusEl.textContent = count ? `Replaced ${count} match(es).` : 'No matches found.';
+});
+
+function triggerDownload(blob, filename){
+  const url=URL.createObjectURL(blob); const a=document.createElement('a');
+  a.href=url; a.download=filename; a.click(); URL.revokeObjectURL(url);
+}
+function escapeHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>'); }
+
+$('dlTxt').addEventListener('click', ()=>{
+  const txt = pages.map((p,i)=>`--- Page ${i+1} ---\n${p.text}`).join('\n\n');
+  triggerDownload(new Blob([txt],{type:'text/plain'}), 'book.txt');
+});
+$('dlMd').addEventListener('click', ()=>{
+  const md = pages.map((p,i)=>`## Page ${i+1}\n\n${p.text}`).join('\n\n');
+  triggerDownload(new Blob([md],{type:'text/markdown'}), 'book.md');
+});
+$('dlDoc').addEventListener('click', ()=>{
+  const body = pages.map((p,i)=>`<h2 style="font-family:Georgia,serif;">Page ${i+1}</h2><p style="font-family:Georgia,serif;font-size:14pt;line-height:${$('lineOpt').value};white-space:pre-wrap;">${escapeHtml(p.text)}</p><br>`).join('');
+  const html = `<html><head><meta charset="utf-8"></head><body>${body}</body></html>`;
+  triggerDownload(new Blob(['\ufeff',html],{type:'application/msword'}), 'book.doc');
+});
+$('dlPdf').addEventListener('click', ()=>{
+  const {jsPDF}=window.jspdf; const doc=new jsPDF({unit:'pt',format:'a4'});
+  const margin=56, maxWidth=483;
+  pages.forEach((p,i)=>{
+    if(i>0) doc.addPage();
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.text(`Page ${i+1}`, margin, margin);
+    doc.setFont('times','normal'); doc.setFontSize(12);
+    const lines=doc.splitTextToSize(p.text||'(no text extracted)', maxWidth);
+    doc.text(lines, margin, margin+22, {lineHeightFactor: parseFloat($('lineOpt').value)});
+  });
+  triggerDownload(doc.output('blob'), 'book.pdf');
+});
+const STOP = new Set(("a an the and or but if then so to of in on at for with as by is are was were be been being "+
+  "this that these those it its it's i you he she we they them his her their our your not no do does did doing "+
+  "have has had will would can could should shall may might must from into about over under again further than "+
+  "too very just also up down out off above below here there when where why how all any both each few more most "+
+  "other some such only own same s t don d ll m o re ve y").split(/\s+/));
+
+function tokenize(text){ return (text.toLowerCase().match(/[a-z']+/g)||[]).filter(w=>w.length>2 && !STOP.has(w)); }
+
+function tfidfKeywords(docs, topN=12){
+  const docsTokens = docs.map(tokenize);
+  const df={};
+  docsTokens.forEach(tokens=>{ new Set(tokens).forEach(t=>df[t]=(df[t]||0)+1); });
+  const N=docs.length||1, scores={};
+  docsTokens.forEach(tokens=>{
+    const tf={}; tokens.forEach(t=>tf[t]=(tf[t]||0)+1);
+    Object.keys(tf).forEach(t=>{
+      const idf=Math.log(N/(1+df[t]))+1;
+      scores[t]=(scores[t]||0)+(tf[t]/(tokens.length||1))*idf;
+    });
+  });
+  return Object.entries(scores).sort((a,b)=>b[1]-a[1]).slice(0,topN).map(e=>e[0]);
+}
+
+function rakeKeywords(text, topN=12){
+  const sentences = text.split(/[.!?\n]+/);
+  const phrases=[];
+  sentences.forEach(s=>{
+    const words=(s.toLowerCase().match(/[a-z']+/g)||[]);
+    let phrase=[];
+    words.forEach(w=>{
+      if(STOP.has(w)){ if(phrase.length){ phrases.push(phrase); phrase=[]; } }
+      else phrase.push(w);
+    });
+    if(phrase.length) phrases.push(phrase);
+  });
+  const freq={}, degree={};
+  phrases.forEach(p=>{ const d=p.length-1; p.forEach(w=>{ freq[w]=(freq[w]||0)+1; degree[w]=(degree[w]||0)+d+1; }); });
+  const wordScore={}; Object.keys(freq).forEach(w=>wordScore[w]=degree[w]/freq[w]);
+  const uniq={};
+  phrases.forEach(p=>{ const phrase=p.join(' '); const score=p.reduce((s,w)=>s+wordScore[w],0); if(!uniq[phrase]||uniq[phrase]<score) uniq[phrase]=score; });
+  return Object.entries(uniq).sort((a,b)=>b[1]-a[1]).slice(0,topN).map(e=>e[0]);
+}
+
+function textrankKeywords(text, topN=12, windowSize=4){
+  const tokens=tokenize(text), unique=[...new Set(tokens)], idx={};
+  unique.forEach((w,i)=>idx[w]=i);
+  const n=unique.length; if(!n) return [];
+  const adj=Array.from({length:n},()=>new Set());
+  for(let i=0;i<tokens.length;i++){
+    for(let j=i+1;j<Math.min(i+windowSize,tokens.length);j++){
+      const a=idx[tokens[i]], b=idx[tokens[j]];
+      if(a!==b){ adj[a].add(b); adj[b].add(a); }
+    }
+  }
+  let scores=new Array(n).fill(1); const d=0.85;
+  for(let iter=0;iter<20;iter++){
+    const ns=new Array(n).fill(1-d);
+    for(let i=0;i<n;i++) adj[i].forEach(j=>{ ns[i]+= d*(scores[j]/(adj[j].size||1)); });
+    scores=ns;
+  }
+  return unique.map((w,i)=>[w,scores[i]]).sort((a,b)=>b[1]-a[1]).slice(0,topN).map(e=>e[0]);
+}
+
+function yakeLikeKeywords(text, topN=12){
+  const raw=text.match(/[A-Za-z']+/g)||[], lower=raw.map(t=>t.toLowerCase());
+  const pos={}, freq={}, cap={};
+  lower.forEach((w,i)=>{
+    if(STOP.has(w)||w.length<3) return;
+    if(!(w in pos)) pos[w]=i;
+    freq[w]=(freq[w]||0)+1;
+    if(/^[A-Z]/.test(raw[i])) cap[w]=(cap[w]||0)+1;
+  });
+  const total=lower.length||1, scores={};
+  Object.keys(freq).forEach(w=>{
+    const posScore=1/(1+Math.log(1+pos[w]));
+    const freqScore=freq[w]/total;
+    const capScore=(cap[w]||0)/freq[w];
+    scores[w]=posScore*0.3 + freqScore*50 + capScore*0.4;
+  });
+  return Object.entries(scores).sort((a,b)=>b[1]-a[1]).slice(0,topN).map(e=>e[0]);
+}
+
+let kwCache={}, currentAlgo='tfidf';
+function renderKeywords(){
+  const list = kwCache[currentAlgo] || [];
+  $('kwChips').innerHTML = list.length
+    ? list.map(k=>`<span class="chip">${k}</span>`).join('')
+    : '<span style="color:var(--ink-soft);font-size:.82rem;font-family:\'Literata\',serif;">No keywords yet — click Extract.</span>';
+}
+document.querySelectorAll('.kw-tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.kw-tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active'); currentAlgo=tab.dataset.algo; renderKeywords();
+  });
+});
+$('extractKw').addEventListener('click', ()=>{
+  const docs = pages.map(p=>p.text||'');
+  const full = docs.join(' ');
+  kwCache = {
+    tfidf: tfidfKeywords(docs),
+    rake: rakeKeywords(full),
+    textrank: textrankKeywords(full),
+    yake: yakeLikeKeywords(full)
+  };
+  renderKeywords();
+});
+
+render();
+
+$('marginOpt').addEventListener('change', e=>{
+  document.documentElement.style.setProperty('--gap-x', e.target.value+'px');
+});
+$('lineOpt').addEventListener('change', e=>{
+  document.documentElement.style.setProperty('--line-h', e.target.value);
+});
+// apply the 1.5× defaults selected above
+document.documentElement.style.setProperty('--gap-x', $('marginOpt').value+'px');
+document.documentElement.style.setProperty('--line-h', $('lineOpt').value);
+</script>
+</body>
+</html>

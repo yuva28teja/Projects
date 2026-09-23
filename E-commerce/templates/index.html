@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>LUXE — Premium Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-inner">
+      <a href="#" class="logo" onclick="showPage('home')">
+        <span class="logo-icon">◆</span> LUXE
+      </a>
+      <div class="nav-search">
+        <input type="text" id="searchInput" placeholder="Search products..." autocomplete="off"/>
+        <div class="search-suggestions" id="searchSuggestions"></div>
+      </div>
+      <div class="nav-actions">
+        <button class="nav-btn" onclick="showPage('home')">Shop</button>
+        <button class="nav-btn cart-btn" onclick="toggleCart()">
+          🛒 Cart <span class="cart-badge" id="cartBadge">0</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero" id="heroSection">
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+      <p class="hero-eyebrow">New Collection 2025</p>
+      <h1 class="hero-title">Discover <em>Premium</em><br/>Products</h1>
+      <p class="hero-sub">Curated excellence. Delivered to your door.</p>
+      <button class="hero-cta" onclick="scrollToProducts()">Shop Now</button>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><span class="stat-num">12K+</span><span class="stat-label">Products</span></div>
+      <div class="stat"><span class="stat-num">4.8★</span><span class="stat-label">Avg Rating</span></div>
+      <div class="stat"><span class="stat-num">50K+</span><span class="stat-label">Customers</span></div>
+    </div>
+  </section>
+
+  <!-- CATEGORIES -->
+  <section class="categories-section" id="categoriesSection">
+    <div class="section-header">
+      <h2>Shop by Category</h2>
+    </div>
+    <div class="categories-row" id="categoriesRow">
+      <button class="cat-chip active" data-cat="all">All</button>
+    </div>
+  </section>
+
+  <!-- PRODUCTS -->
+  <section class="products-section" id="productsSection">
+    <div class="section-header">
+      <h2>Featured Products</h2>
+      <select id="sortSelect" onchange="loadProducts()">
+        <option value="id">Default</option>
+        <option value="price_asc">Price: Low to High</option>
+        <option value="price_desc">Price: High to Low</option>
+        <option value="rating">Top Rated</option>
+        <option value="newest">Newest</option>
+      </select>
+    </div>
+    <div class="products-grid" id="productsGrid">
+      <!-- Products loaded via JS -->
+    </div>
+    <div class="pagination" id="pagination"></div>
+  </section>
+
+  <!-- CART DRAWER -->
+  <div class="cart-overlay" id="cartOverlay" onclick="toggleCart()"></div>
+  <aside class="cart-drawer" id="cartDrawer">
+    <div class="cart-header">
+      <h3>Your Cart</h3>
+      <button class="close-btn" onclick="toggleCart()">✕</button>
+    </div>
+    <div class="cart-items" id="cartItems"></div>
+    <div class="cart-footer" id="cartFooter"></div>
+  </aside>
+
+  <!-- CHECKOUT MODAL -->
+  <div class="modal-overlay" id="checkoutOverlay">
+    <div class="modal" id="checkoutModal">
+      <div class="modal-header">
+        <h3>Checkout</h3>
+        <button class="close-btn" onclick="closeCheckout()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="checkoutName" placeholder="John Doe"/>
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="checkoutEmail" placeholder="john@example.com"/>
+        </div>
+        <div class="form-group">
+          <label>Delivery Address</label>
+          <textarea id="checkoutAddress" placeholder="Street, City, State, PIN"></textarea>
+        </div>
+        <div class="order-summary" id="orderSummary"></div>
+        <button class="place-order-btn" onclick="placeOrder()">Place Order</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORDER SUCCESS MODAL -->
+  <div class="modal-overlay" id="successOverlay">
+    <div class="modal success-modal">
+      <div class="success-icon">✅</div>
+      <h3>Order Confirmed!</h3>
+      <p id="successMsg">Your order has been placed successfully.</p>
+      <button class="place-order-btn" onclick="closeSuccess()">Continue Shopping</button>
+    </div>
+  </div>
+
+  <!-- PRODUCT MODAL -->
+  <div class="modal-overlay" id="productOverlay">
+    <div class="modal product-modal" id="productModal"></div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="logo-icon">◆</span> LUXE
+        <p>Premium products, curated for you.</p>
+      </div>
+      <div class="footer-links">
+        <h4>Quick Links</h4>
+        <a href="#">About Us</a>
+        <a href="#">Shipping Policy</a>
+        <a href="#">Returns</a>
+        <a href="#">Contact</a>
+      </div>
+      <div class="footer-links">
+        <h4>Categories</h4>
+        <a href="#" onclick="filterCategory('electronics')">Electronics</a>
+        <a href="#" onclick="filterCategory('fashion')">Fashion</a>
+        <a href="#" onclick="filterCategory('sports')">Sports</a>
+        <a href="#" onclick="filterCategory('beauty')">Beauty</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2025 LUXE Store. Built with Flask + SQLite + Vanilla JS.</p>
+    </div>
+  </footer>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
